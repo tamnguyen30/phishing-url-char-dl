@@ -29,7 +29,7 @@ def extractor():
 
 
 def parser_metadata():
-    headers = [line[3:] for line in PSL.read_text().splitlines()
+    headers = [line[3:] for line in PSL.read_text(encoding="utf-8").splitlines()
                if line.startswith(('// VERSION:', '// COMMIT:'))]
     return dict(parser='tldextract', parser_version=version('tldextract'),
                 snapshot=headers, sha256=hashlib.sha256(PSL.read_bytes()).hexdigest(),

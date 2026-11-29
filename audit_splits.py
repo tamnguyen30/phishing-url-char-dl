@@ -131,8 +131,8 @@ def main():
         audits={method: {str(seed): audit(df, seed, method) for seed in args.seeds}
                 for method in ('hostname', 'registrable')})
     args.out.mkdir(parents=True)
-    (args.out / 'audit.json').write_text(json.dumps(report, indent=2) + '\n')
-    (args.out / 'requirements-environment.txt').write_text(snapshot)
+    (args.out / 'audit.json').write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8')
+    (args.out / 'requirements-environment.txt').write_text(snapshot, encoding='utf-8')
     print(json.dumps(report, indent=2))
 
 

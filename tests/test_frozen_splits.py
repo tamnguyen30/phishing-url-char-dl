@@ -2,6 +2,7 @@
 import contextlib
 import io
 import json
+import os
 from pathlib import Path
 import tempfile
 from types import SimpleNamespace
@@ -28,7 +29,8 @@ class FrozenTests(unittest.TestCase):
             self.assertEqual(len(assigned), len(df))
             self.assertEqual(summary(m['assignments'])[1],
                              {'train/validation': 0, 'train/test': 0, 'validation/test': 0})
-            self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+            if os.name != "nt":  # Windows has no POSIX permission bits
+                self.assertEqual(path.stat().st_mode & 0o777, 0o600)
             with self.assertRaises(FileExistsError):
                 freeze(data, path)
             reference = None

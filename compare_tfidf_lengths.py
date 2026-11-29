@@ -113,9 +113,10 @@ def main():
         if sha256(Path(a.data)) != manifest['dataset_sha256']:
             raise ValueError('dataset changed during comparison')
         a.out.mkdir(parents=True, exist_ok=False)
-        (a.out / 'comparison.json').write_text(json.dumps(report, indent=2) + '\n')
+        (a.out / 'comparison.json').write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8')
         text = render(report)
-        (a.out / 'REPORT.md').write_text(text)
+        (a.out / 'REPORT.md').write_text(text, encoding='utf-8')
+        sys.stdout.reconfigure(encoding='utf-8')  # Windows consoles default to cp1252
         print(text)
     except (ValueError, OSError) as exc:
         ap.error(str(exc))

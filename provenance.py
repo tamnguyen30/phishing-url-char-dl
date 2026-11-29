@@ -85,9 +85,9 @@ def main():
         difference_from_reference={k: actual[k] - v for k, v in REFERENCE.items()})
     args.out.mkdir(parents=True, exist_ok=True)
     # Refuse to overwrite an earlier provenance capture.
-    with (args.out / "requirements-environment.txt").open("x") as stream:
+    with (args.out / "requirements-environment.txt").open("x", encoding="utf-8") as stream:
         stream.write(snapshot)
-    with (args.out / "provenance.json").open("x") as stream:
+    with (args.out / "provenance.json").open("x", encoding="utf-8") as stream:
         json.dump(record, stream, indent=2)
         stream.write("\n")
     print(json.dumps(dict(counts=counts, difference_from_reference=record["difference_from_reference"]), indent=2))
