@@ -110,12 +110,13 @@ def evaluate(predict, urls, labels, seed=0):
 def summarize(result_dir):
     """Mean +/- std over seeds of the robustness block saved by train.py."""
     import pandas as pd
+    from plot_results import is_main_config
     rows = []
     for f in glob.glob(f"{result_dir}/*.json"):
         with open(f, encoding="utf-8") as fh:
             r = json.load(fh)
         a, rob = r["args"], r["extra"].get("robustness")
-        if not rob or a.get("max_rows"):
+        if not rob or a.get("max_rows") or not is_main_config(a):  # ablation runs are reported separately
             continue
         for cond, s in rob.items():
             rows.append(dict(normalize=a["normalize"], model=a["model"], condition=cond, seed=a["seed"], **s))

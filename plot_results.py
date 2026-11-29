@@ -127,6 +127,7 @@ def training_curves(runs, path):
                             linewidth=2, marker="o", markersize=3, label=MODEL_LABELS[m])
         ax.set_title(f"input: {n}"); ax.set_xlabel("epoch"); ax.set_ylabel("validation AUROC")
         ax.grid(axis="x", visible=False)
+        ax.xaxis.get_major_locator().set_params(integer=True)  # whole epochs only
     axes[0][0].legend(fontsize=8)
     fig.suptitle(f"Validation AUROC during training (seed {seed}; early stopping on this curve)", fontsize=10)
     fig.tight_layout(); fig.savefig(path, dpi=200); plt.close(fig)
