@@ -223,7 +223,10 @@ def run_neural(args, train, val, test):
     train_time = time.time() - t0
     model.load_state_dict(best_state)
     t1 = time.time(); p = predict(model, tel, dev); infer_time = time.time() - t1
-    return metrics(test.y.values, p), dict(curve=curve, train_time_s=train_time, test_infer_time_s=infer_time), p
+    score_urls = lambda urls: predict(model, DataLoader(TensorDataset(torch.from_numpy(encode(urls, args.max_len))),
+                                                        batch_size=512), dev)
+    return (metrics(test.y.values, p), dict(curve=curve, train_time_s=train_time, test_infer_time_s=infer_time),
+            p, score_urls)
 
 
 def run_tfidf(args, train, val, test):
@@ -234,7 +237,8 @@ def run_tfidf(args, train, val, test):
     extra = dict(train_time_s=time.time() - t0,
                  val=metrics(val.y.values, clf.predict_proba(vec.transform(val.url))[:, 1]))
     p = clf.predict_proba(vec.transform(test.url))[:, 1]
-    return metrics(test.y.values, p), extra, p
+    score_urls = lambda urls: clf.predict_proba(vec.transform(urls))[:, 1]
+    return metrics(test.y.values, p), extra, p, score_urls
 
 
 # ----------------------------------------------------------------- main
@@ -267,6 +271,8 @@ if __name__ == "__main__":
     ap.add_argument("--split_only", action="store_true", help="validate splits and preprocessing, then exit without training or scoring")
     ap.add_argument("--out", default=None)
     ap.add_argument("--no_preds", action="store_true", help="do not save per-URL test predictions")
+    ap.add_argument("--no_robustness", action="store_true",
+                    help="skip re-scoring the test set with disguised phishing URLs (see robustness.py)")
     args = ap.parse_args()
 
     args.out = args.out or ("results" if args.group_by == "hostname" else "results_registrable")
@@ -279,9 +285,14 @@ if __name__ == "__main__":
         ap.error(str(exc))
     if args.split_only:
         raise SystemExit(0)
-    test_m, extra, p_test = (run_tfidf if args.model == "tfidf_lr" else run_neural)(args, train, val, test)
+    test_m, extra, p_test, score_urls = (run_tfidf if args.model == "tfidf_lr" else run_neural)(args, train, val, test)
     split_label = "host-disjoint" if args.group_by == "hostname" else "registrable-group-disjoint"
     print(f"TEST ({split_label}):", {k: round(v, 4) for k, v in test_m.items()})
+    if not args.no_robustness:  # re-score disguised phishing test URLs (no retraining)
+        from robustness import evaluate
+        extra["robustness"] = evaluate(score_urls, test.url.tolist(), test.y.values, seed=args.seed)
+        print("ROBUSTNESS (phishing recall):",
+              {k: round(v["phish_recall"], 4) for k, v in extra["robustness"].items()})
 
     os.makedirs(args.out, exist_ok=True)
     tag = (f"{args.model}_norm{args.normalize}_len{args.max_len}_emb{args.emb_dim}"
