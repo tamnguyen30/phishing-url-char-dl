@@ -5,6 +5,7 @@ Usage examples:
   python train.py --data data/PhiUSIIL_Phishing_URL_Dataset.csv --model charcnn
   python train.py --data data/PhiUSIIL_Phishing_URL_Dataset.csv --model bilstm
   python train.py --data ... --model charcnn --max_len 100 --emb_dim 32   # ablation
+  python train.py --data ... --model charcnn --kernels 3 --dropout 0.5    # kernel/dropout ablation
   python train.py --data ... --model charcnn --normalize strip            # drop scheme + leading www., keep path
   python train.py --data ... --model charcnn --normalize host             # hostname-only URLs
 
@@ -129,10 +130,23 @@ class BiLSTM(nn.Module):
 
 def build(name, a):
     if name == "charcnn":
-        return CharCNN(a.emb_dim)
+        return CharCNN(a.emb_dim, kernels=tuple(a.kernels), dropout=a.dropout)
     if name == "bilstm":
-        return BiLSTM(a.emb_dim)
+        return BiLSTM(a.emb_dim, dropout=a.dropout)
     raise ValueError(name)
+
+
+DEFAULT_KERNELS, DEFAULT_DROPOUT = [3, 5, 7], 0.3
+
+
+def ablation_suffix(a):
+    """Extra file-name tag for non-default CNN/dropout settings (empty for the main runs)."""
+    s = ""
+    if a.model == "charcnn" and list(a.kernels) != DEFAULT_KERNELS:
+        s += "_k" + "-".join(map(str, a.kernels))
+    if a.model != "tfidf_lr" and a.dropout != DEFAULT_DROPOUT:
+        s += f"_drop{a.dropout:g}"
+    return s
 
 
 # ----------------------------------------------------------------- training
@@ -208,6 +222,10 @@ if __name__ == "__main__":
                          "host: replace each URL by its hostname (drops the path too)")
     ap.add_argument("--max_len", type=int, default=200)
     ap.add_argument("--emb_dim", type=int, default=64)
+    ap.add_argument("--kernels", type=int, nargs="+", default=DEFAULT_KERNELS,
+                    help="CharCNN convolution widths, one parallel branch per width (ablation)")
+    ap.add_argument("--dropout", type=float, default=DEFAULT_DROPOUT,
+                    help="dropout before the output layer of the neural models (ablation)")
     ap.add_argument("--epochs", type=int, default=15)
     ap.add_argument("--patience", type=int, default=3)
     ap.add_argument("--bs", type=int, default=256)
@@ -237,7 +255,8 @@ if __name__ == "__main__":
     print(f"TEST ({split_label}):", {k: round(v, 4) for k, v in test_m.items()})
 
     os.makedirs(args.out, exist_ok=True)
-    tag = f"{args.model}_norm{args.normalize}_len{args.max_len}_emb{args.emb_dim}_seed{args.seed}"
+    tag = (f"{args.model}_norm{args.normalize}_len{args.max_len}_emb{args.emb_dim}"
+           f"{ablation_suffix(args)}_seed{args.seed}")
     if args.split_manifest:
         from provenance import sha256
         from pathlib import Path
