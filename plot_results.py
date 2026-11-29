@@ -21,6 +21,9 @@ MODEL_LABELS = {"tfidf_lr": "TF-IDF + LR", "charcnn": "CharCNN", "bilstm": "BiLS
 MODEL_COLORS = {"tfidf_lr": "#2a78d6", "charcnn": "#eb6834", "bilstm": "#1baf7a", "transformer": "#eda100"}
 NORM_ORDER = ["none", "strip", "host"]
 DEFAULT_KERNELS, DEFAULT_DROPOUT = [3, 5, 7], 0.3
+# (layers, feed-forward width, embedding size, max epochs) of the Transformer reported as main;
+# the initial 2-layer / 64-d / 15-epoch version is kept in the results as a preliminary run
+TRANSFORMER_MAIN = (4, 256, 128, 30)
 INK, MUTED, GRID = "#0b0b0b", "#52514e", "#e4e3df"
 
 
@@ -54,7 +57,11 @@ def is_main_config(a):
         return True
     if a["model"] == "charcnn" and list(a.get("kernels", DEFAULT_KERNELS)) != DEFAULT_KERNELS:
         return False
-    return a.get("dropout", DEFAULT_DROPOUT) == DEFAULT_DROPOUT
+    if a["model"] == "transformer":  # the reported Transformer is the scaled-up configuration
+        return ((a.get("tf_layers", 2), a.get("tf_ff", 128), a.get("emb_dim", 64), a.get("epochs", 15))
+                == TRANSFORMER_MAIN and a.get("dropout", DEFAULT_DROPOUT) == DEFAULT_DROPOUT)
+    return (a.get("dropout", DEFAULT_DROPOUT) == DEFAULT_DROPOUT and a.get("emb_dim", 64) == 64
+            and a.get("epochs", 15) == 15)
 
 
 def _norms(runs):

@@ -7,6 +7,7 @@ Usage examples:
   python train.py --data ... --model charcnn --max_len 100 --emb_dim 32   # ablation
   python train.py --data ... --model charcnn --kernels 3 --dropout 0.5    # kernel/dropout ablation
   python train.py --data ... --model transformer --normalize strip        # self-attention encoder
+  python train.py --data ... --model transformer --emb_dim 128 --tf_layers 4 --tf_ff 256 --epochs 30  # larger
   python train.py --data ... --model charcnn --normalize strip            # drop scheme + leading www., keep path
   python train.py --data ... --model charcnn --normalize host             # hostname-only URLs
 
@@ -161,20 +162,27 @@ def build(name, a):
     if name == "bilstm":
         return BiLSTM(a.emb_dim, dropout=a.dropout)
     if name == "transformer":
-        return CharTransformer(a.emb_dim, max_len=a.max_len, dropout=a.dropout)
+        return CharTransformer(a.emb_dim, max_len=a.max_len, dropout=a.dropout,
+                               n_layers=getattr(a, "tf_layers", DEFAULT_TF_LAYERS),
+                               ff_dim=getattr(a, "tf_ff", DEFAULT_TF_FF))
     raise ValueError(name)
 
 
 DEFAULT_KERNELS, DEFAULT_DROPOUT = [3, 5, 7], 0.3
+DEFAULT_TF_LAYERS, DEFAULT_TF_FF, DEFAULT_EPOCHS = 2, 128, 15
 
 
 def ablation_suffix(a):
-    """Extra file-name tag for non-default CNN/dropout settings (empty for the main runs)."""
+    """Extra file-name tag for non-default settings (empty for the main runs)."""
     s = ""
     if a.model == "charcnn" and list(a.kernels) != DEFAULT_KERNELS:
         s += "_k" + "-".join(map(str, a.kernels))
+    if a.model == "transformer" and (a.tf_layers, a.tf_ff) != (DEFAULT_TF_LAYERS, DEFAULT_TF_FF):
+        s += f"_L{a.tf_layers}_ff{a.tf_ff}"
     if a.model != "tfidf_lr" and a.dropout != DEFAULT_DROPOUT:
         s += f"_drop{a.dropout:g}"
+    if a.model != "tfidf_lr" and a.epochs != DEFAULT_EPOCHS:
+        s += f"_ep{a.epochs}"
     return s
 
 
@@ -259,7 +267,9 @@ if __name__ == "__main__":
                     help="CharCNN convolution widths, one parallel branch per width (ablation)")
     ap.add_argument("--dropout", type=float, default=DEFAULT_DROPOUT,
                     help="dropout before the output layer of the neural models (ablation)")
-    ap.add_argument("--epochs", type=int, default=15)
+    ap.add_argument("--tf_layers", type=int, default=DEFAULT_TF_LAYERS, help="Transformer encoder layers")
+    ap.add_argument("--tf_ff", type=int, default=DEFAULT_TF_FF, help="Transformer feed-forward width")
+    ap.add_argument("--epochs", type=int, default=DEFAULT_EPOCHS)
     ap.add_argument("--patience", type=int, default=3)
     ap.add_argument("--bs", type=int, default=256)
     ap.add_argument("--lr", type=float, default=1e-3)
