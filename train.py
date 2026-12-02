@@ -5,6 +5,8 @@ Usage examples:
   python train.py --data data/PhiUSIIL_Phishing_URL_Dataset.csv --model charcnn
   python train.py --data data/PhiUSIIL_Phishing_URL_Dataset.csv --model bilstm
   python train.py --data ... --model charcnn --max_len 100 --emb_dim 32   # ablation
+  python train.py --data ... --model charcnn --kernels 3 --dropout 0.5    # kernel/dropout ablation
+  python train.py --data ... --model transformer --normalize strip        # self-attention encoder
   python train.py --data ... --model charcnn --normalize strip            # drop scheme + leading www., keep path
   python train.py --data ... --model charcnn --normalize host             # hostname-only URLs
 
@@ -127,12 +129,53 @@ class BiLSTM(nn.Module):
         return self.fc(self.drop(h.max(dim=1).values)).squeeze(1)
 
 
+class CharTransformer(nn.Module):
+    """Character-level Transformer encoder.
+
+    Each character attends to every other character in the URL (self-attention), so the model
+    can relate distant parts, e.g. a brand name in the subdomain and an odd top-level domain.
+    Learned position embeddings tell it where each character sits; padding is masked out and the
+    character vectors are averaged into one URL vector for the classifier.
+    """
+    def __init__(self, emb_dim=64, max_len=200, n_heads=4, n_layers=2, ff_dim=128, dropout=0.3):
+        super().__init__()
+        self.emb = nn.Embedding(VOCAB, emb_dim, padding_idx=0)
+        self.pos = nn.Embedding(max_len, emb_dim)
+        layer = nn.TransformerEncoderLayer(emb_dim, n_heads, ff_dim, dropout=0.1, batch_first=True)
+        self.encoder = nn.TransformerEncoder(layer, n_layers, enable_nested_tensor=False)
+        self.drop = nn.Dropout(dropout)
+        self.fc = nn.Linear(emb_dim, 1)
+
+    def forward(self, x):
+        pad = x == 0                                                    # B, L  (True = padding)
+        positions = torch.arange(x.size(1), device=x.device)
+        h = self.encoder(self.emb(x) + self.pos(positions), src_key_padding_mask=pad)
+        keep = (~pad).unsqueeze(-1).float()
+        pooled = (h * keep).sum(1) / keep.sum(1).clamp(min=1)          # mean over real characters
+        return self.fc(self.drop(pooled)).squeeze(1)
+
+
 def build(name, a):
     if name == "charcnn":
-        return CharCNN(a.emb_dim)
+        return CharCNN(a.emb_dim, kernels=tuple(a.kernels), dropout=a.dropout)
     if name == "bilstm":
-        return BiLSTM(a.emb_dim)
+        return BiLSTM(a.emb_dim, dropout=a.dropout)
+    if name == "transformer":
+        return CharTransformer(a.emb_dim, max_len=a.max_len, dropout=a.dropout)
     raise ValueError(name)
+
+
+DEFAULT_KERNELS, DEFAULT_DROPOUT = [3, 5, 7], 0.3
+
+
+def ablation_suffix(a):
+    """Extra file-name tag for non-default CNN/dropout settings (empty for the main runs)."""
+    s = ""
+    if a.model == "charcnn" and list(a.kernels) != DEFAULT_KERNELS:
+        s += "_k" + "-".join(map(str, a.kernels))
+    if a.model != "tfidf_lr" and a.dropout != DEFAULT_DROPOUT:
+        s += f"_drop{a.dropout:g}"
+    return s
 
 
 # ----------------------------------------------------------------- training
@@ -202,12 +245,16 @@ if __name__ == "__main__":
     ap.add_argument("--label_col", default="label")
     ap.add_argument("--phish_label", type=int, default=0,
                     help="value in label column meaning phishing (PhiUSIIL: 0; VERIFY for your file)")
-    ap.add_argument("--model", choices=["tfidf_lr", "charcnn", "bilstm"], required=True)
+    ap.add_argument("--model", choices=["tfidf_lr", "charcnn", "bilstm", "transformer"], required=True)
     ap.add_argument("--normalize", choices=["none", "strip", "host"], default="none",
                     help="none: raw URL | strip: drop scheme and leading www., keep path | "
                          "host: replace each URL by its hostname (drops the path too)")
     ap.add_argument("--max_len", type=int, default=200)
     ap.add_argument("--emb_dim", type=int, default=64)
+    ap.add_argument("--kernels", type=int, nargs="+", default=DEFAULT_KERNELS,
+                    help="CharCNN convolution widths, one parallel branch per width (ablation)")
+    ap.add_argument("--dropout", type=float, default=DEFAULT_DROPOUT,
+                    help="dropout before the output layer of the neural models (ablation)")
     ap.add_argument("--epochs", type=int, default=15)
     ap.add_argument("--patience", type=int, default=3)
     ap.add_argument("--bs", type=int, default=256)
@@ -237,7 +284,8 @@ if __name__ == "__main__":
     print(f"TEST ({split_label}):", {k: round(v, 4) for k, v in test_m.items()})
 
     os.makedirs(args.out, exist_ok=True)
-    tag = f"{args.model}_norm{args.normalize}_len{args.max_len}_emb{args.emb_dim}_seed{args.seed}"
+    tag = (f"{args.model}_norm{args.normalize}_len{args.max_len}_emb{args.emb_dim}"
+           f"{ablation_suffix(args)}_seed{args.seed}")
     if args.split_manifest:
         from provenance import sha256
         from pathlib import Path

@@ -2,6 +2,7 @@
 import argparse
 import json
 from pathlib import Path
+import sys
 from urllib.parse import urlsplit
 
 from dataset import load_dataset
@@ -108,11 +109,12 @@ def main():
     try:
         report = generate(a.data, a.manifest)
         a.out.mkdir(parents=True, exist_ok=False)
-        (a.out / 'summary.json').write_text(json.dumps(report, indent=2) + '\n')
+        (a.out / 'summary.json').write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8')
         text = display(report)
-        (a.out / 'REPORT.md').write_text(text)
+        (a.out / 'REPORT.md').write_text(text, encoding='utf-8')
     except (ValueError, OSError) as exc:
         ap.error(str(exc))
+    sys.stdout.reconfigure(encoding='utf-8')  # Windows consoles default to cp1252
     print(text)
 
 
