@@ -1,0 +1,52 @@
+{
+  "strip/tfidf_lr": {
+    "false_negatives": 2703,
+    "false_positives": 789,
+    "fnr": 0.20269966254218222,
+    "fpr": 0.03894565378350363
+  },
+  "strip/charcnn": {
+    "false_negatives": 2692,
+    "false_positives": 593,
+    "fnr": 0.20187476565429321,
+    "fpr": 0.029270941310035044
+  },
+  "strip/bilstm": {
+    "false_negatives": 2780,
+    "false_positives": 463,
+    "fnr": 0.20847394075740533,
+    "fpr": 0.02285404017967323
+  },
+  "strip/transformer": {
+    "false_negatives": 3107,
+    "false_positives": 528,
+    "fnr": 0.23299587551556056,
+    "fpr": 0.026062490744854137
+  },
+  "strip/missed_by_all": 2102,
+  "host/tfidf_lr": {
+    "false_negatives": 3513,
+    "false_positives": 1280,
+    "fnr": 0.2634420697412823,
+    "fpr": 0.06318179574510094
+  },
+  "host/charcnn": {
+    "false_negatives": 3605,
+    "false_positives": 984,
+    "fnr": 0.27034120734908135,
+    "fpr": 0.04857100547904635
+  },
+  "host/bilstm": {
+    "false_negatives": 3628,
+    "false_positives": 812,
+    "fnr": 0.27206599175103113,
+    "fpr": 0.040080951675798414
+  },
+  "host/transformer": {
+    "false_negatives": 4345,
+    "false_positives": 732,
+    "fnr": 0.3258342707161605,
+    "fpr": 0.0361320894417296
+  },
+  "host/missed_by_all": 2401
+}

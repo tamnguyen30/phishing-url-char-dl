@@ -1,0 +1,229 @@
+{
+  "args": {
+    "data": "data/PhiUSIIL_Phishing_URL_Dataset.csv",
+    "url_col": "URL",
+    "label_col": "label",
+    "phish_label": 0,
+    "model": "charcnn",
+    "normalize": "strip",
+    "max_len": 200,
+    "emb_dim": 64,
+    "kernels": [
+      3,
+      5,
+      7
+    ],
+    "dropout": 0.1,
+    "epochs": 15,
+    "patience": 3,
+    "bs": 256,
+    "lr": 0.001,
+    "C": 10.0,
+    "seed": 43,
+    "max_rows": 0,
+    "group_by": "registrable",
+    "split_manifest": "private_splits/robustness-seed42.split-manifest.json",
+    "split_only": false,
+    "out": "/content/drive/MyDrive/phishing_results/results_registrable",
+    "no_preds": false,
+    "no_robustness": false,
+    "preprocessing_filtered": {
+      "train": 0,
+      "validation": 0,
+      "test": 0
+    }
+  },
+  "test": {
+    "accuracy": 0.9015598023456569,
+    "precision": 0.9499282124910265,
+    "recall": 0.7938507686539182,
+    "f1": 0.864904612116508,
+    "auroc": 0.93689941726335,
+    "auprc": 0.9382091999146231
+  },
+  "extra": {
+    "curve": [
+      {
+        "epoch": 1,
+        "train_loss": 0.292462665997578,
+        "val_accuracy": 0.8965789547903094,
+        "val_precision": 0.920955749657114,
+        "val_recall": 0.8322243966079582,
+        "val_f1": 0.8743446527087688,
+        "val_auroc": 0.939086411528153,
+        "val_auprc": 0.9467201629430586
+      },
+      {
+        "epoch": 2,
+        "train_loss": 0.256048038378697,
+        "val_accuracy": 0.9058013932368785,
+        "val_precision": 0.9779177295918368,
+        "val_recall": 0.8001956947162426,
+        "val_f1": 0.8801750735452393,
+        "val_auroc": 0.9425748049137812,
+        "val_auprc": 0.9495703784893552
+      },
+      {
+        "epoch": 3,
+        "train_loss": 0.24386327113928416,
+        "val_accuracy": 0.908057647291085,
+        "val_precision": 0.9671052631578947,
+        "val_recall": 0.815068493150685,
+        "val_f1": 0.8846017699115044,
+        "val_auroc": 0.9438348272552786,
+        "val_auprc": 0.9507336260843992
+      },
+      {
+        "epoch": 4,
+        "train_loss": 0.2352885329654335,
+        "val_accuracy": 0.9064218631017853,
+        "val_precision": 0.9786420146636914,
+        "val_recall": 0.8010437051532941,
+        "val_f1": 0.8809814190401033,
+        "val_auroc": 0.9449257505122967,
+        "val_auprc": 0.9516399572881796
+      },
+      {
+        "epoch": 5,
+        "train_loss": 0.22743799683758403,
+        "val_accuracy": 0.9083960853992159,
+        "val_precision": 0.960231601401798,
+        "val_recall": 0.8221787345075017,
+        "val_f1": 0.8858588698341299,
+        "val_auroc": 0.9455802360814438,
+        "val_auprc": 0.952034992086874
+      },
+      {
+        "epoch": 6,
+        "train_loss": 0.2195785140385413,
+        "val_accuracy": 0.9048706884395183,
+        "val_precision": 0.9343893046574148,
+        "val_recall": 0.8388780169602087,
+        "val_f1": 0.8840614580827003,
+        "val_auroc": 0.9459250718148497,
+        "val_auprc": 0.9522897397812904
+      },
+      {
+        "epoch": 7,
+        "train_loss": 0.2142059081641382,
+        "val_accuracy": 0.908734523507347,
+        "val_precision": 0.9590798663832372,
+        "val_recall": 0.8240704500978474,
+        "val_f1": 0.8864641077819101,
+        "val_auroc": 0.9465795022870266,
+        "val_auprc": 0.9527652369052612
+      },
+      {
+        "epoch": 8,
+        "train_loss": 0.20917708573750907,
+        "val_accuracy": 0.9078884282370195,
+        "val_precision": 0.9552452830188679,
+        "val_recall": 0.8256360078277887,
+        "val_f1": 0.8857242827151854,
+        "val_auroc": 0.9464781497892816,
+        "val_auprc": 0.9526155155740952
+      },
+      {
+        "epoch": 9,
+        "train_loss": 0.20386401770508666,
+        "val_accuracy": 0.9059142059395888,
+        "val_precision": 0.9432372505543237,
+        "val_recall": 0.8324853228962819,
+        "val_f1": 0.8844074844074844,
+        "val_auroc": 0.9457706495910134,
+        "val_auprc": 0.9520901332524433
+      },
+      {
+        "epoch": 10,
+        "train_loss": 0.19824205749913001,
+        "val_accuracy": 0.9004145866824604,
+        "val_precision": 0.9170731707317074,
+        "val_recall": 0.8461839530332681,
+        "val_f1": 0.880203562340967,
+        "val_auroc": 0.946494137633723,
+        "val_auprc": 0.9525707941678403
+      }
+    ],
+    "train_time_s": 134.99481344223022,
+    "test_infer_time_s": 0.8137557506561279,
+    "robustness": {
+      "clean": {
+        "phish_recall": 0.7938507686539182,
+        "auroc": 0.93689941726335
+      },
+      "homoglyph_1": {
+        "phish_recall": 0.8368203974503187,
+        "auroc": 0.9641166855475807,
+        "evasion_rate": 0.004817683733232572
+      },
+      "homoglyph_3": {
+        "phish_recall": 0.9365579302587177,
+        "auroc": 0.9911235773449244,
+        "evasion_rate": 0.0021726808993009637
+      },
+      "insert_1": {
+        "phish_recall": 0.8317960254968129,
+        "auroc": 0.9570851437143585,
+        "evasion_rate": 0.012185905913470622
+      },
+      "insert_3": {
+        "phish_recall": 0.898087739032621,
+        "auroc": 0.9806996878240803,
+        "evasion_rate": 0.00821840166257321
+      },
+      "swap_1": {
+        "phish_recall": 0.8047994000749906,
+        "auroc": 0.947966507148253,
+        "evasion_rate": 0.03032306820328736
+      },
+      "swap_3": {
+        "phish_recall": 0.8205474315710536,
+        "auroc": 0.9592392984047436,
+        "evasion_rate": 0.0442093330814283
+      },
+      "drop_digits_1": {
+        "phish_recall": 0.7858267716535433,
+        "auroc": 0.93342931385761,
+        "evasion_rate": 0.01143019081806159
+      },
+      "drop_digits_3": {
+        "phish_recall": 0.7784776902887139,
+        "auroc": 0.9307575113750497,
+        "evasion_rate": 0.020120914415265444
+      },
+      "tld_com_1": {
+        "phish_recall": 0.7322084739407574,
+        "auroc": 0.9225021461388849,
+        "evasion_rate": 0.08312866049499339
+      }
+    }
+  },
+  "grouping_metadata": {
+    "parser": "tldextract",
+    "parser_version": "5.3.0",
+    "snapshot": [
+      "VERSION: 2025-04-07_15-51-09_UTC",
+      "COMMIT: 5fc8d12c1624ddbc56a80e944aca151a8ee466a1"
+    ],
+    "sha256": "b69315c085d53972724b8f2df111ffc329b0c84fe0a47d62c8c91655cc774a38",
+    "private_suffixes": true,
+    "network": false,
+    "partitions": {
+      "train": {
+        "registrable": 165303,
+        "no_registrable_suffix": 571,
+        "ip": 445
+      },
+      "validation": {
+        "registrable": 35141,
+        "ip": 124,
+        "no_registrable_suffix": 192
+      },
+      "test": {
+        "registrable": 33554,
+        "ip": 37,
+        "no_registrable_suffix": 3
+      }
+    }
+  }
+}

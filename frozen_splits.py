@@ -88,7 +88,8 @@ def freeze(data, path, seed=42, url_col='URL', label_col='label', phish_label=0)
     path.parent.mkdir(parents=True, exist_ok=True)
     # Exclusive creation protects existing freezes; mode 0600 because group keys are private.
     fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-    with os.fdopen(fd, 'w', encoding='utf-8') as stream:
+    # newline='\n': identical bytes (and SHA-256 fingerprint) on Windows and Linux
+    with os.fdopen(fd, 'w', encoding='utf-8', newline='\n') as stream:
         json.dump(manifest, stream)
         stream.write('\n')
     assignments, loaded = load_manifest(path, data, df, url_col, label_col, phish_label)

@@ -7,6 +7,7 @@ Usage examples:
   python train.py --data ... --model charcnn --max_len 100 --emb_dim 32   # ablation
   python train.py --data ... --model charcnn --kernels 3 --dropout 0.5    # kernel/dropout ablation
   python train.py --data ... --model transformer --normalize strip        # self-attention encoder
+  python train.py --data ... --model transformer --emb_dim 128 --tf_layers 4 --tf_ff 256 --epochs 30  # larger
   python train.py --data ... --model charcnn --normalize strip            # drop scheme + leading www., keep path
   python train.py --data ... --model charcnn --normalize host             # hostname-only URLs
 
@@ -161,20 +162,27 @@ def build(name, a):
     if name == "bilstm":
         return BiLSTM(a.emb_dim, dropout=a.dropout)
     if name == "transformer":
-        return CharTransformer(a.emb_dim, max_len=a.max_len, dropout=a.dropout)
+        return CharTransformer(a.emb_dim, max_len=a.max_len, dropout=a.dropout,
+                               n_layers=getattr(a, "tf_layers", DEFAULT_TF_LAYERS),
+                               ff_dim=getattr(a, "tf_ff", DEFAULT_TF_FF))
     raise ValueError(name)
 
 
 DEFAULT_KERNELS, DEFAULT_DROPOUT = [3, 5, 7], 0.3
+DEFAULT_TF_LAYERS, DEFAULT_TF_FF, DEFAULT_EPOCHS = 2, 128, 15
 
 
 def ablation_suffix(a):
-    """Extra file-name tag for non-default CNN/dropout settings (empty for the main runs)."""
+    """Extra file-name tag for non-default settings (empty for the main runs)."""
     s = ""
     if a.model == "charcnn" and list(a.kernels) != DEFAULT_KERNELS:
         s += "_k" + "-".join(map(str, a.kernels))
+    if a.model == "transformer" and (a.tf_layers, a.tf_ff) != (DEFAULT_TF_LAYERS, DEFAULT_TF_FF):
+        s += f"_L{a.tf_layers}_ff{a.tf_ff}"
     if a.model != "tfidf_lr" and a.dropout != DEFAULT_DROPOUT:
         s += f"_drop{a.dropout:g}"
+    if a.model != "tfidf_lr" and a.epochs != DEFAULT_EPOCHS:
+        s += f"_ep{a.epochs}"
     return s
 
 
@@ -223,7 +231,10 @@ def run_neural(args, train, val, test):
     train_time = time.time() - t0
     model.load_state_dict(best_state)
     t1 = time.time(); p = predict(model, tel, dev); infer_time = time.time() - t1
-    return metrics(test.y.values, p), dict(curve=curve, train_time_s=train_time, test_infer_time_s=infer_time), p
+    score_urls = lambda urls: predict(model, DataLoader(TensorDataset(torch.from_numpy(encode(urls, args.max_len))),
+                                                        batch_size=512), dev)
+    return (metrics(test.y.values, p), dict(curve=curve, train_time_s=train_time, test_infer_time_s=infer_time),
+            p, score_urls)
 
 
 def run_tfidf(args, train, val, test):
@@ -234,7 +245,8 @@ def run_tfidf(args, train, val, test):
     extra = dict(train_time_s=time.time() - t0,
                  val=metrics(val.y.values, clf.predict_proba(vec.transform(val.url))[:, 1]))
     p = clf.predict_proba(vec.transform(test.url))[:, 1]
-    return metrics(test.y.values, p), extra, p
+    score_urls = lambda urls: clf.predict_proba(vec.transform(urls))[:, 1]
+    return metrics(test.y.values, p), extra, p, score_urls
 
 
 # ----------------------------------------------------------------- main
@@ -255,7 +267,9 @@ if __name__ == "__main__":
                     help="CharCNN convolution widths, one parallel branch per width (ablation)")
     ap.add_argument("--dropout", type=float, default=DEFAULT_DROPOUT,
                     help="dropout before the output layer of the neural models (ablation)")
-    ap.add_argument("--epochs", type=int, default=15)
+    ap.add_argument("--tf_layers", type=int, default=DEFAULT_TF_LAYERS, help="Transformer encoder layers")
+    ap.add_argument("--tf_ff", type=int, default=DEFAULT_TF_FF, help="Transformer feed-forward width")
+    ap.add_argument("--epochs", type=int, default=DEFAULT_EPOCHS)
     ap.add_argument("--patience", type=int, default=3)
     ap.add_argument("--bs", type=int, default=256)
     ap.add_argument("--lr", type=float, default=1e-3)
@@ -267,6 +281,8 @@ if __name__ == "__main__":
     ap.add_argument("--split_only", action="store_true", help="validate splits and preprocessing, then exit without training or scoring")
     ap.add_argument("--out", default=None)
     ap.add_argument("--no_preds", action="store_true", help="do not save per-URL test predictions")
+    ap.add_argument("--no_robustness", action="store_true",
+                    help="skip re-scoring the test set with disguised phishing URLs (see robustness.py)")
     args = ap.parse_args()
 
     args.out = args.out or ("results" if args.group_by == "hostname" else "results_registrable")
@@ -279,9 +295,14 @@ if __name__ == "__main__":
         ap.error(str(exc))
     if args.split_only:
         raise SystemExit(0)
-    test_m, extra, p_test = (run_tfidf if args.model == "tfidf_lr" else run_neural)(args, train, val, test)
+    test_m, extra, p_test, score_urls = (run_tfidf if args.model == "tfidf_lr" else run_neural)(args, train, val, test)
     split_label = "host-disjoint" if args.group_by == "hostname" else "registrable-group-disjoint"
     print(f"TEST ({split_label}):", {k: round(v, 4) for k, v in test_m.items()})
+    if not args.no_robustness:  # re-score disguised phishing test URLs (no retraining)
+        from robustness import evaluate
+        extra["robustness"] = evaluate(score_urls, test.url.tolist(), test.y.values, seed=args.seed)
+        print("ROBUSTNESS (phishing recall):",
+              {k: round(v["phish_recall"], 4) for k, v in extra["robustness"].items()})
 
     os.makedirs(args.out, exist_ok=True)
     tag = (f"{args.model}_norm{args.normalize}_len{args.max_len}_emb{args.emb_dim}"

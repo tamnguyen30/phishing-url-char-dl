@@ -9,6 +9,8 @@ __pycache__/
 *.csv
 **/preds/
 provenance/
+# quick --max_rows trial runs
+results_debug*/
 
 # Private per-URL frozen split assignments
 private_splits/
