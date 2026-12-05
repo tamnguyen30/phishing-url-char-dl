@@ -144,7 +144,9 @@ def training_curves(runs, path):
 
 def robustness(runs, path):
     import matplotlib.pyplot as plt
-    rob = [r for r in runs if is_main_config(r["args"]) and r["extra"].get("robustness")]
+    # raw URLs are left out: the formatting shortcut makes recall ~0.99 under every disguise
+    rob = [r for r in runs if is_main_config(r["args"]) and r["extra"].get("robustness")
+           and r["args"]["normalize"] != "none"]
     if not rob:
         return False
     conditions = list(rob[0]["extra"]["robustness"])
@@ -177,7 +179,10 @@ def ablation(runs, path):
                       for r in cnn}, key=lambda kd: (len(kd[0]), kd[0], kd[1]))
     if len(configs) < 2:
         return False
-    norms = _norms(cnn)
+    # only inputs where the ablation was run (more than the main configuration)
+    norms = [n for n in _norms(cnn) if len({(tuple(r["args"].get("kernels", DEFAULT_KERNELS)),
+                                             r["args"].get("dropout", DEFAULT_DROPOUT))
+                                            for r in cnn if r["args"]["normalize"] == n}) > 1]
     fig, axes = plt.subplots(1, len(norms), figsize=(3.8 * len(norms), 3), squeeze=False)
     for ax, n in zip(axes[0], norms):
         labels, means, stds = [], [], []
@@ -191,7 +196,7 @@ def ablation(runs, path):
         ax.bar(range(len(labels)), means, 0.6, yerr=stds, color=colors,
                error_kw=dict(ecolor=MUTED, elinewidth=0.8, capsize=2))
         for i, y in enumerate(means):
-            ax.text(i, y, f"{y:.3f}", ha="center", va="bottom", fontsize=7, color=MUTED)
+            ax.text(i, y + stds[i] + 0.001, f"{y:.3f}", ha="center", va="bottom", fontsize=7, color=MUTED)
         ax.set_xticks(range(len(labels)), labels, fontsize=7)
         ax.set_ylim(max(0, min(means) - 0.05), min(1, max(means) + 0.03))
         ax.set_title(f"input: {n}"); ax.set_ylabel("test F1")
