@@ -418,7 +418,7 @@ def system_figure(path_base):
     models = [(_icon_doc, "TF-IDF + LR", "baseline\nchar 2–5-grams"),
               (_icon_cnn, "CharCNN", "widths 3, 5, 7\n130k params"),
               (_icon_lstm, "BiLSTM", "2 × 128 units\n205k params"),
-              (_icon_attention, "Transformer", f"{TF_LAYERS} layers, {TF_HEADS} heads\n568k params")]
+              (_icon_attention, "Transformer", f"{TF_LAYERS} layers, {TF_HEADS} heads\n86k params")]
     step = cwid / 4
     for i, (icon, name, sub) in enumerate(models):
         mx = cx0 + step * (i + 0.5)

@@ -15,7 +15,10 @@ pip install -r requirements.txt
 
 ## Data (not included)
 Download the PhiUSIIL Phishing URL dataset (UCI ML Repository) and place the CSV at
-`data/PhiUSIIL_Phishing_URL_Dataset.csv`. Check the license on the dataset page.
+`data/PhiUSIIL_Phishing_URL_Dataset.csv`. The dataset is published under CC BY 4.0
+(Mendeley Data, doi:10.17632/shwpxscxy2.2); cite Prasad & Chandra, "PhiUSIIL: A diverse security
+profile empowered phishing URL detection framework based on similarity index and incremental
+learning," Computers & Security 136 (2024) 103545.
 Only the `URL` and `label` columns are used (`label=0` means phishing, `label=1` legitimate).
 
 ## Run
@@ -163,7 +166,11 @@ Full table (precision, recall, etc.) is in `results/summary.csv`.
 Datasets, checkpoints, weights, and per-URL predictions (see `.gitignore`).
 
 ## AI assistance
-Starter code was assisted by Claude (Anthropic). Experiments were run and analyzed by the team.
+We used Claude (Anthropic) as a coding and writing assistant: it drafted parts of the code
+(training, splitting and plotting scripts), helped review pull requests, and helped draft the README,
+report and slides. The team ran all experiments and checked every reported number against the
+result files in this repo.
+
 ## Reproduce dataset and environment provenance
 After installing `requirements.txt`, run with the original local CSV and a fresh output directory:
 ```bash
