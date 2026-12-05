@@ -100,18 +100,49 @@ def display(report):
     return '\n'.join(lines) + '\n'
 
 
+def formatting_table(report, path):
+    """Plain table image of the raw-URL formatting traits by class (same numbers as REPORT.md)."""
+    import matplotlib
+    matplotlib.use('Agg')
+    import matplotlib.pyplot as plt
+    rows = {r['class_name']: r for r in report['formatting'] if r['input'] == 'raw'}
+    header = ['Class', 'URLs', 'Starts with https://www.', 'Has a path', 'Has a query']
+    cells = [[name.capitalize(), f"{r['denominator']:,}",
+              *[f"{r[k]['percent']:.1f}%" for k in ('https_www', 'path', 'query')]]
+             for name, r in ((n, rows[n]) for n in ('legitimate', 'phishing'))]
+    fig, ax = plt.subplots(figsize=(7, 1.3))
+    ax.axis('off')
+    t = ax.table(cellText=cells, colLabels=header, loc='center', cellLoc='center')
+    t.auto_set_font_size(False); t.set_fontsize(11); t.scale(1, 1.8)
+    t.auto_set_column_width(list(range(len(header))))
+    for (i, _), cell in t.get_celld().items():
+        if i == 0:
+            cell.set_text_props(fontweight='bold')
+    fig.savefig(path, dpi=200, bbox_inches='tight'); plt.close(fig)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument('--data', required=True)
-    ap.add_argument('--manifest', required=True)
-    ap.add_argument('--out', type=Path, required=True, help='fresh aggregate-only output directory')
+    ap.add_argument('--data')
+    ap.add_argument('--manifest')
+    ap.add_argument('--out', type=Path, help='fresh aggregate-only output directory')
+    ap.add_argument('--table_only', type=Path,
+                    help='existing output directory: redraw formatting_table.png from its summary.json')
     a = ap.parse_args()
+    if a.table_only:
+        report = json.loads((a.table_only / 'summary.json').read_text(encoding='utf-8'))
+        formatting_table(report, a.table_only / 'formatting_table.png')
+        print('wrote', a.table_only / 'formatting_table.png')
+        return
+    if not (a.data and a.manifest and a.out):
+        ap.error('--data, --manifest and --out are required (or use --table_only DIR)')
     try:
         report = generate(a.data, a.manifest)
         a.out.mkdir(parents=True, exist_ok=False)
         (a.out / 'summary.json').write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8')
         text = display(report)
         (a.out / 'REPORT.md').write_text(text, encoding='utf-8')
+        formatting_table(report, a.out / 'formatting_table.png')
     except (ValueError, OSError) as exc:
         ap.error(str(exc))
     sys.stdout.reconfigure(encoding='utf-8')  # Windows consoles default to cp1252
