@@ -144,7 +144,7 @@ def training_curves(runs, path):
 
 def robustness(runs, path):
     import matplotlib.pyplot as plt
-    # raw URLs are left out: the formatting shortcut makes recall ~0.99 under every disguise
+    # raw URLs are left out: they are only a shortcut check, not part of the main comparison
     rob = [r for r in runs if is_main_config(r["args"]) and r["extra"].get("robustness")
            and r["args"]["normalize"] != "none"]
     if not rob:

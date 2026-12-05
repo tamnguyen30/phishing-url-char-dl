@@ -56,7 +56,10 @@ All final numbers use one frozen split grouped by registrable domain (`login.pay
 35,457 validation / 33,594 test URLs, zero pairwise domain overlap, split fingerprint
 `96fe7538fc21`. Seeds 42, 43, 44 change model initialization only. Model selection uses validation
 AUROC; the test set is scored once per run. Inputs: `strip` (scheme and `www.` removed) and `host`
-(hostname only); raw URLs are excluded because of the formatting shortcut described below.
+(hostname only) are the main comparison. Raw URLs (`none`) were also run on the same split, only to
+show the formatting shortcut described below: every model scores 0.997-0.998 F1 on them.
+The reported Transformer is the default configuration (2 layers, 4 heads, 64-d, 86k parameters,
+`TRANSFORMER_MAIN` in `plot_results.py`).
 
 ### Reproduce
 ```bash
@@ -68,6 +71,11 @@ python frozen_splits.py --data data/PhiUSIIL_Phishing_URL_Dataset.csv \
 python run_all.py --data data/PhiUSIIL_Phishing_URL_Dataset.csv --group_by registrable \
   --split_manifest private_splits/robustness-seed42.split-manifest.json \
   --norms strip host --out results_registrable
+
+#    raw URLs (shortcut check), same command with --norms none
+python run_all.py --data data/PhiUSIIL_Phishing_URL_Dataset.csv --group_by registrable \
+  --split_manifest private_splits/robustness-seed42.split-manifest.json \
+  --norms none --out results_registrable
 
 # 3. CharCNN ablation, one run per setting and seed, e.g.
 python train.py --data data/PhiUSIIL_Phishing_URL_Dataset.csv --model charcnn --normalize strip \
@@ -82,12 +90,17 @@ python plot_results.py results_registrable   # -> figures/*.png
 python error_analysis.py results_registrable # -> analysis/ (confusion matrices, ERRORS.md)
 ```
 Every training run also re-scores the test set with disguised phishing URLs (`robustness.py`;
-skip with `--no_robustness`). The TF-IDF runs were executed on CPU and the neural runs on a Colab
+skip with `--no_robustness`). The raw-URL (`none`) runs were executed on a MacBook (PyTorch MPS backend). For `strip` and
+`host`, the TF-IDF runs were executed on CPU and the neural runs on a Colab
 T4 GPU with the same code, dataset checksum and split fingerprint.
 
 ### Model comparison (test set, mean ± std over 3 seeds)
 | Input | Model | Parameters | Precision | Recall | F1 | AUROC |
 |---|---|---|---|---|---|---|
+| none (raw) | TF-IDF + LR | n/a | 1.000 | 0.994 | 0.997 ± 0.000 | 0.999 ± 0.000 |
+| none (raw) | CharCNN | 130k | 1.000 | 0.995 | 0.998 ± 0.000 | 0.999 ± 0.000 |
+| none (raw) | BiLSTM | 205k | 1.000 | 0.996 | 0.998 ± 0.000 | 0.999 ± 0.000 |
+| none (raw) | Transformer | 86k | 1.000 | 0.995 | 0.997 ± 0.000 | 0.998 ± 0.000 |
 | strip | TF-IDF + LR | n/a | 0.931 | 0.797 | 0.859 ± 0.000 | 0.935 ± 0.000 |
 | strip | CharCNN | 130k | 0.953 | 0.791 | 0.865 ± 0.002 | 0.938 ± 0.001 |
 | strip | BiLSTM | 205k | 0.960 | 0.790 | **0.867 ± 0.001** | 0.937 ± 0.000 |
@@ -127,7 +140,9 @@ URLs are missed by all four models; phishing URLs with a path or query are almos
 
 ### Figures
 `results_registrable/figures/`: `model_comparison.png`, `training_curves.png`, `robustness.png`,
-`ablation.png`; `results_registrable/analysis/confusion_matrices.png`.
+`ablation.png`; `results_registrable/analysis/confusion_matrices.png`. `robustness.png` and
+`ablation.png` show `strip` and `host` only (the ablation was not run on raw URLs, and raw URLs are only used
+as a shortcut check).
 
 ## Midterm results (hostname split, test set, mean ± std over 3 seeds)
 | norm | model | F1 | AUROC |
