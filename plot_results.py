@@ -22,8 +22,8 @@ MODEL_COLORS = {"tfidf_lr": "#2a78d6", "charcnn": "#eb6834", "bilstm": "#1baf7a"
 NORM_ORDER = ["none", "strip", "host"]
 DEFAULT_KERNELS, DEFAULT_DROPOUT = [3, 5, 7], 0.3
 # (layers, feed-forward width, embedding size, max epochs) of the Transformer reported as main;
-# the initial 2-layer / 64-d / 15-epoch version is kept in the results as a preliminary run
-TRANSFORMER_MAIN = (4, 256, 128, 30)
+# the default 2-layer / 64-d / 15-epoch Transformer is the one with results on all inputs and seeds
+TRANSFORMER_MAIN = (2, 128, 64, 15)
 INK, MUTED, GRID = "#0b0b0b", "#52514e", "#e4e3df"
 
 
@@ -57,7 +57,7 @@ def is_main_config(a):
         return True
     if a["model"] == "charcnn" and list(a.get("kernels", DEFAULT_KERNELS)) != DEFAULT_KERNELS:
         return False
-    if a["model"] == "transformer":  # the reported Transformer is the scaled-up configuration
+    if a["model"] == "transformer":  # the reported Transformer is the default configuration (TRANSFORMER_MAIN)
         return ((a.get("tf_layers", 2), a.get("tf_ff", 128), a.get("emb_dim", 64), a.get("epochs", 15))
                 == TRANSFORMER_MAIN and a.get("dropout", DEFAULT_DROPOUT) == DEFAULT_DROPOUT)
     return (a.get("dropout", DEFAULT_DROPOUT) == DEFAULT_DROPOUT and a.get("emb_dim", 64) == 64
@@ -74,7 +74,7 @@ def _models(runs):
     return [m for m in MODELS if m in present]
 
 
-def _grouped_bars(ax, groups, models, values, errors=None, label_fmt="{:.3f}"):
+def _grouped_bars(ax, groups, models, values, errors=None, label_fmt=None):
     """Bars grouped by `groups`, one colour per model; values[g][m] may be missing."""
     width = 0.8 / max(len(models), 1)
     x = np.arange(len(groups))
@@ -84,10 +84,11 @@ def _grouped_bars(ax, groups, models, values, errors=None, label_fmt="{:.3f}"):
         pos = x - 0.4 + width * (i + 0.5)
         bars = ax.bar(pos, ys, width * 0.92, yerr=es, color=MODEL_COLORS[m], label=MODEL_LABELS[m],
                       error_kw=dict(ecolor=MUTED, elinewidth=0.8, capsize=2))
-        for b, y in zip(bars, ys):
-            if not np.isnan(y):
-                ax.text(b.get_x() + b.get_width() / 2, y, label_fmt.format(y), ha="center", va="bottom",
-                        fontsize=6, color=MUTED, rotation=90)
+        if label_fmt:
+            for b, y, e in zip(bars, ys, es or [0] * len(ys)):
+                if not np.isnan(y):  # horizontal, just above the error bar so they don't overlap it
+                    ax.text(b.get_x() + b.get_width() / 2, y + e + 0.003, label_fmt.format(y),
+                            ha="center", va="bottom", fontsize=5, color=MUTED)
     ax.set_xticks(x, groups)
     return ax
 
@@ -104,9 +105,9 @@ def model_comparison(runs, path):
                 v = [r["test"][metric] for r in main if r["args"]["normalize"] == n and r["args"]["model"] == m]
                 if v:
                     mean.setdefault(n, {})[m], std.setdefault(n, {})[m] = np.mean(v), np.std(v)
-        _grouped_bars(ax, norms, models, mean, std)
+        _grouped_bars(ax, norms, models, mean, std, label_fmt="{:.3f}")
         lo = min(v for d in mean.values() for v in d.values())
-        ax.set_ylim(max(0, lo - 0.08), 1.0)
+        ax.set_ylim(max(0, lo - 0.08), 1.025)  # headroom for the value labels
         ax.set_title(title); ax.set_xlabel("URL input")
     handles, labels = axes[0].get_legend_handles_labels()
     fig.suptitle("Test performance by model and URL input (mean ± std over seeds)", fontsize=10)
@@ -157,7 +158,7 @@ def robustness(runs, path):
                      if r["args"]["normalize"] == n and r["args"]["model"] == m]
                 if v:
                     mean.setdefault(c, {})[m] = np.mean(v)
-        _grouped_bars(ax, conditions, models, mean, label_fmt="{:.2f}")
+        _grouped_bars(ax, conditions, models, mean)
         ax.set_ylim(0, 1.08); ax.set_ylabel("phishing recall"); ax.set_title(f"input: {n}")
         ax.tick_params(axis="x", labelsize=7)
     handles, labels = axes[0][0].get_legend_handles_labels()
